@@ -30,7 +30,7 @@ jobs:
         arch:
           - aarch64_cortex-a53
         sdk:
-          - SNAPSHOT
+          - 25.12.0-rc2
 
     steps:
       - uses: actions/checkout@v6
@@ -59,16 +59,20 @@ jobs:
           chmod +x luci-app-easytier/root/etc/uci-defaults/luci-i18n-easytier-zh-cn
           
       - name: Building packages
-        uses: openwrt/gh-action-sdk@main
-        env:
-          ARCH: ${{ matrix.arch }}-${{ matrix.sdk }}
-          FEEDNAME: packages_ci
-          PACKAGES: easytier easytier-noweb luci-app-easytier
-          #NO_DEFAULT_FEEDS: 1
-          NO_REFRESH_CHECK: 1
-          NO_SHFMT_CHECK: 1
-          MAKEFLAGS: -j$(nproc)
-          V: s
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/openwrt/gh-action-sdk/main/entrypoint.sh -o entrypoint.sh
+          docker run --rm \
+            -e FEEDNAME=packages_ci \
+            -e PACKAGES="easytier easytier-noweb luci-app-easytier" \
+            -e NO_REFRESH_CHECK=1 \
+            -e NO_SHFMT_CHECK=1 \
+            -e V=s \
+            -e BUILD_LOG=1 \
+            -v "$PWD":/artifacts \
+            -v "$PWD":/feed \
+            --entrypoint bash \
+            ghcr.io/openwrt/sdk:${{ matrix.arch }}-${{ matrix.sdk }} \
+            -c "rm -f /builder/setup.sh; bash /artifacts/entrypoint.sh"
 
       - name: Generate package guide
         run: |
