@@ -61,6 +61,7 @@ jobs:
       - name: Building packages
         run: |
           curl -fsSL https://raw.githubusercontent.com/openwrt/gh-action-sdk/main/entrypoint.sh -o entrypoint.sh
+          sudo chown -R 1000:1000 "$PWD"
           docker run --rm \
             -e FEEDNAME=packages_ci \
             -e PACKAGES="easytier easytier-noweb luci-app-easytier" \
@@ -73,6 +74,10 @@ jobs:
             --entrypoint bash \
             ghcr.io/openwrt/sdk:${{ matrix.arch }}-${{ matrix.sdk }} \
             -c "rm -f /builder/setup.sh; bash /artifacts/entrypoint.sh"
+
+      - name: Restore workspace ownership
+        if: always()
+        run: sudo chown -R --reference="$PWD/.." "$PWD"
 
       - name: Generate package guide
         run: |
