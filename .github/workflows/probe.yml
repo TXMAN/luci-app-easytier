@@ -1,0 +1,24 @@
+name: probe
+on:
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check images
+        run: |
+          for tag in aarch64_cortex-a53-25.12.0-rc2 aarch64_cortex-a53-25.12.0-rc1 aarch64_cortex-a53-SNAPSHOT; do
+            echo "== $tag =="
+            if docker pull -q ghcr.io/openwrt/sdk:$tag; then
+              docker run --rm --entrypoint sh ghcr.io/openwrt/sdk:$tag -c 'ls /builder | head -30; echo ---; env | grep -E "TARGET|DOWNLOAD_FILE|VERSION_PATH|FILE_HOST"; test -f /builder/Makefile && echo HAS_SDK || echo NO_SDK'
+            else
+              echo "PULL_FAILED"
+            fi
+          done
+      - name: Check ghcr tags list
+        run: |
+          TOK=$(curl -s "https://ghcr.io/token?scope=repository:openwrt/sdk:pull&service=ghcr.io" | jq -r .token)
+          curl -s -H "Authorization: Bearer $TOK" "https://ghcr.io/v2/openwrt/sdk/tags/list?n=5000" | jq -r '.tags[]' | grep -E "aarch64_cortex-a53|25\.12" | sort | head -60
+      - name: Speed test
+        run: |
+          curl -sL -o /dev/null -w "sha256sums: size=%{size_download} speed=%{speed_download} time=%{time_total}\n" https://downloads.openwrt.org/snapshots/targets/airoha/an7581/sha256sums
